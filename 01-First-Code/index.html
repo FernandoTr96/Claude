@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contador</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f0f2f5;
+    }
+    #count {
+      font-size: 6rem;
+      font-weight: bold;
+      margin-bottom: 1rem;
+    }
+    .buttons { display: flex; gap: 0.75rem; }
+    button {
+      font-size: 1.5rem;
+      padding: 0.5rem 1.25rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #4f46e5;
+      color: #fff;
+    }
+    button:hover { background: #4338ca; }
+    #reset { background: #6b7280; }
+    #reset:hover { background: #4b5563; }
+  </style>
+</head>
+<body>
+  <div id="count">0</div>
+  <div class="buttons">
+    <button id="dec">−</button>
+    <button id="reset">Reiniciar</button>
+    <button id="inc">+</button>
+  </div>
+
+  <script>
+    let count = 0;
+    const display = document.getElementById('count');
+    const update = () => display.textContent = count;
+
+    document.getElementById('inc').addEventListener('click', () => { count++; update(); });
+    document.getElementById('dec').addEventListener('click', () => { count--; update(); });
+    document.getElementById('reset').addEventListener('click', () => { count = 0; update(); });
+  </script>
+</body>
+</html>
