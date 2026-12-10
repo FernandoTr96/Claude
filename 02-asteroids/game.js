@@ -586,9 +586,55 @@ function drawOverlay(title, sub) {
   ctx.fillText(sub, W / 2, H / 2 + 22);
 }
 
+// ── Fondo cósmico ─────────────────────────────────────────────────────────────
+// Degradado + nebulosas pre-renderizados una sola vez en un canvas offscreen.
+const bgCanvas = document.createElement('canvas');
+bgCanvas.width = W;
+bgCanvas.height = H;
+(function buildBackground() {
+  const b = bgCanvas.getContext('2d');
+  const base = b.createLinearGradient(0, 0, W, H);
+  base.addColorStop(0,   '#05061a');
+  base.addColorStop(0.5, '#120a2e');
+  base.addColorStop(1,   '#071a33');
+  b.fillStyle = base;
+  b.fillRect(0, 0, W, H);
+
+  const nebulas = [
+    [180, 150, 320, '150,60,220'],
+    [640, 420, 360, '40,100,230'],
+    [420, 320, 260, '220,60,150'],
+  ];
+  nebulas.forEach(([x, y, r, rgb]) => {
+    const g = b.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${rgb},0.28)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    b.fillStyle = g;
+    b.fillRect(0, 0, W, H);
+  });
+})();
+
+// Estrellas con posición, tamaño y fase de titileo aleatorios
+const bgStars = Array.from({ length: 140 }, () => ({
+  x: Math.random() * W,
+  y: Math.random() * H,
+  r: Math.random() * 1.2 + 0.3,
+  base: Math.random() * 0.5 + 0.35,
+  speed: Math.random() * 2 + 0.5,
+  phase: Math.random() * Math.PI * 2,
+}));
+
+function drawBackground(t) {
+  ctx.drawImage(bgCanvas, 0, 0);
+  bgStars.forEach(s => {
+    const a = s.base + Math.sin(t * s.speed + s.phase) * 0.3;
+    ctx.fillStyle = `rgba(255,255,255,${Math.max(a, 0.05)})`;
+    ctx.fillRect(s.x, s.y, s.r, s.r);
+  });
+}
+
 function draw() {
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, W, H);
+  drawBackground(performance.now() / 1000);
 
   particles.forEach(p => p.draw());
   asteroids.forEach(a => a.draw());
