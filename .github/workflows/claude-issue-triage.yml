@@ -51,19 +51,62 @@ jobs:
             4. Apply labels. Replace any labels you consider wrong, but keep labels a human
                added that are still reasonable:
                `gh issue edit ${{ github.event.issue.number }} --add-label "a,b" --remove-label "c"`
-            5. Write a diagnosis comment, in the same language as the issue, with this structure:
+            5. Write the diagnosis comment to /tmp/triage.md, in the same language as the issue.
+               It must be valid GitHub Flavored Markdown (GFM). Formatting rules:
+               - Start every line at column 0. Never indent lines with 4+ spaces (GitHub renders them as code).
+               - Put a blank line before and after every heading, list, table, code block and <details> tag.
+               - One fact per line or list item; never chain several bold labels on consecutive lines.
+               - Link files with permalinks: https://github.com/${{ github.repository }}/blob/${{ github.sha }}/<path>#L<start>-L<end>
+               - Use fenced code blocks with a language tag (```js, ```html, ```css) for code snippets; keep snippets under 15 lines.
+               - Use `inline code` for identifiers, functions, variables and paths.
+               - Do not escape markdown characters and do not wrap the whole comment in a code block.
+
+               Follow this template exactly (replace the <...> placeholders; keep the HTML comment as the first line):
 
                <!-- claude-triage -->
                ## 🔍 Diagnóstico automático
-               **Resumen:** one or two sentences restating the problem.
-               **Tipo / labels aplicados:** list and short justification.
-               **Proyecto afectado:** folder(s).
-               **Archivos relevantes:** paths with line numbers when possible.
-               **Causa probable:** analysis grounded in the code you read. Say clearly what is confirmed vs. hypothesis.
-               **Propuesta de solución:** concrete step-by-step plan an engineer (or Claude) can implement.
-               **Riesgos / casos borde:** what could break.
-               **Información faltante:** questions for the author, if any (otherwise "Ninguna").
-               **Complejidad estimada:** baja / media / alta.
+
+               > <one or two sentences restating the problem>
+
+               | Campo | Valor |
+               |---|---|
+               | **Tipo** | <bug / enhancement / ...> |
+               | **Labels** | `label-1` `label-2` |
+               | **Proyecto** | `<folder>` |
+               | **Complejidad** | 🟢 Baja / 🟡 Media / 🔴 Alta |
+               | **Confianza del diagnóstico** | Alta / Media / Baja |
+
+               ### 📂 Archivos relevantes
+
+               - [`<path>#L<start>-L<end>`](<permalink>) — <why it matters>
+
+               ### 🧠 Causa probable
+
+               <analysis grounded in the code you read; mark each point as **Confirmado** or **Hipótesis**>
+
+               ### 🛠️ Propuesta de solución
+
+               1. <concrete step, naming file and function>
+               2. <...>
+
+               ### ⚠️ Riesgos y casos borde
+
+               - <what could break>
+
+               ### ❓ Información faltante
+
+               - [ ] <question for the author> (or the single line "Ninguna.")
+
+               <details>
+               <summary>Justificación de labels</summary>
+
+               - `label` — <reason>
+
+               </details>
+
+               ---
+
+               <sub>🤖 Generado automáticamente por Claude · se actualiza al editar el issue</sub>
 
             6. Publish the comment. Keep a single triage comment per issue:
                - Find an existing one:
