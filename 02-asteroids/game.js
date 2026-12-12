@@ -50,10 +50,14 @@ class Bullet {
   }
 
   draw() {
-    ctx.fillStyle = '#fff';
+    ctx.save();
+    ctx.fillStyle   = '#fff35e';
+    ctx.shadowColor = '#ffe14d';
+    ctx.shadowBlur  = 8;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 }
 
@@ -116,14 +120,19 @@ class Asteroid {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth   = 1.5;
+    // Roca cálida (ámbar) con relleno y brillo: destaca sobre el fondo azul/púrpura
+    ctx.strokeStyle = '#ffb347';
+    ctx.fillStyle   = 'rgba(120, 70, 40, 0.55)';
+    ctx.shadowColor = '#ff9d3c';
+    ctx.shadowBlur  = 8;
+    ctx.lineWidth   = 2;
     ctx.lineJoin    = 'round';
     ctx.beginPath();
     ctx.moveTo(this.verts[0][0], this.verts[0][1]);
     for (let i = 1; i < this.verts.length; i++)
       ctx.lineTo(this.verts[i][0], this.verts[i][1]);
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
@@ -297,8 +306,12 @@ class Ship {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth   = 1.5;
+    // Nave cian con relleno y brillo, distinta de los asteroides ámbar
+    ctx.strokeStyle = '#5ef2ff';
+    ctx.fillStyle   = 'rgba(30, 140, 170, 0.5)';
+    ctx.shadowColor = '#3de0ff';
+    ctx.shadowBlur  = 10;
+    ctx.lineWidth   = 2;
     ctx.lineJoin    = 'round';
 
     // Silueta clásica: triángulo con muesca trasera
@@ -308,6 +321,7 @@ class Ship {
     ctx.lineTo( -7,  0);   // muesca trasera
     ctx.lineTo(-12,  9);   // ala derecha
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     // Llama del propulsor
