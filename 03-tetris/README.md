@@ -42,6 +42,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de records local**: top 5 puntuaciones con nombre, líneas y mejor combo, guardadas en `localStorage`.
 
 ---
 
@@ -90,7 +91,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de varios archivos que cooperan (`records.js` se describe en [Flujo del juego](#flujo-del-juego)):
 
 ### 1. `index.html`
 
@@ -136,7 +137,14 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+El juego **no arranca solo**: al cargar la página, `records.js` dibuja el tablero vacío y muestra la **pantalla de inicio** (`#start-screen`) con la tabla de records, el botón **Jugar** (que llama a `init()`) y **Borrar records** (pide confirmación).
+
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**, que incluye:
+
+- Las líneas y el mejor combo de la partida, y los mejores valores históricos de la tabla.
+- Si la puntuación entra en el top 5, un aviso de nuevo récord y un campo para el nombre (máx. 12 caracteres, `Anónimo` si se deja vacío). `Enter` o **Guardar** lo guardan y la fila queda resaltada. Si se pulsa **Reiniciar** sin guardar, se guarda igualmente con el nombre escrito (o `Anónimo`).
+
+Un **combo** es el número de piezas seguidas que, al fijarse, limpian al menos una línea; se reinicia con una pieza que no limpia ninguna. Mientras se escribe el nombre, las teclas no llegan al juego.
 
 ---
 
@@ -159,6 +167,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── records.js      # Tabla de records (localStorage), pantalla de inicio y game over
 └── README.md
 ```
 
@@ -176,6 +185,15 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+
+En `records.js`:
+
+| Constante     | Significado                                | Por defecto       |
+| ------------- | ------------------------------------------ | ----------------- |
+| `STORAGE_KEY` | Clave de `localStorage` para los records   | `'tetris.records'`|
+| `MAX_RECORDS` | Número de puntuaciones que se guardan      | `5`               |
+| `MAX_NAME`    | Longitud máxima del nombre del jugador     | `12`              |
+| `DEFAULT_NAME`| Nombre si el campo se deja vacío           | `'Anónimo'`       |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 
