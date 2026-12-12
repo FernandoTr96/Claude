@@ -158,6 +158,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
+├── skins.js        # Temas visuales (Retro, Neon, Pastel, Pixel art); se carga antes que game.js
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
 └── README.md
 ```
@@ -178,6 +179,22 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
+
+### Temas visuales (skins)
+
+El selector **SKIN** del panel lateral cambia la apariencia completa sin recargar la página: redibuja el tablero y la vista previa al instante (también en pausa o tras el Game Over).
+
+| Skin        | Aspecto                                                                 |
+| ----------- | ----------------------------------------------------------------------- |
+| `Retro`     | Estilo original: bloques cuadrados, colores planos y brillo superior    |
+| `Neon`      | Fondo negro, contornos con resplandor (`shadowBlur`) y relleno tenue    |
+| `Pastel`    | Fondo claro, colores suaves y esquinas redondeadas (`roundRect`/`arcTo`) |
+| `Pixel art` | Bisel claro/oscuro y patrón de puntos dibujado sobre cada bloque        |
+
+- La preferencia se guarda en `localStorage` con la clave `tetris.skin`; si el valor guardado no existe se usa `Retro`.
+- Las skins viven en `skins.js`, en el objeto `SKINS`. Cada una tiene la forma `{ name, label, colors, background, grid, drawBlock(ctx, x, y, color, size, alpha) }`: `colors[1..7]` es la paleta por pieza, `background` el fondo de los canvas y `grid` el color de la rejilla.
+- `skins.js` se carga **antes** que `game.js` y define la variable global `activeSkin`; `drawBlock()` y `drawGrid()` de `game.js` delegan en ella (si no existiera, usan el dibujo original y `COLORS`).
+- Para añadir una skin basta con agregar una entrada a `SKINS`: el selector se rellena automáticamente.
 
 ---
 
