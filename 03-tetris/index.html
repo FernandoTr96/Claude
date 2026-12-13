@@ -40,7 +40,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -53,8 +53,31 @@
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
+
+    <!-- Menú de pausa (pause.js) -->
+    <div id="pause-menu" class="overlay hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-box">
+        <p id="pause-title">PAUSA</p>
+        <button type="button" id="pause-resume" class="pause-btn">Reanudar</button>
+        <button type="button" id="pause-restart" class="pause-btn">Reiniciar</button>
+        <button type="button" id="pause-controls-btn" class="pause-btn" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+        <ul id="pause-controls" class="pause-controls hidden">
+          <li><span><kbd>←</kbd><kbd>→</kbd></span> mover</li>
+          <li><span><kbd>↑</kbd><kbd>X</kbd></span> rotar</li>
+          <li><span><kbd>↓</kbd></span> bajar</li>
+          <li><span><kbd>Space</kbd></span> caída</li>
+          <li><span><kbd>P</kbd><kbd>Esc</kbd></span> pausa</li>
+        </ul>
+        <label class="pause-level" for="pause-level">
+          Nivel inicial
+          <select id="pause-level"></select>
+        </label>
+        <p class="pause-hint">Se aplica al reiniciar</p>
+      </div>
+    </div>
   </div>
 
   <script src="game.js"></script>
+  <script src="pause.js"></script>
 </body>
 </html>

@@ -42,6 +42,23 @@ const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
+// [pausa] Nivel con el que empieza la partida y bloqueo de teclas mantenidas
+// tras reanudar. El menú de pausa vive en pause.js.
+const START_LEVEL_KEY = 'tetris.startLevel';
+let startLevel = 1;
+let ignoreHeldKeys = false;
+let chosenStartLevel = null; // elegido en esta sesión (por si localStorage falla)
+
+function readStartLevel() {
+  if (chosenStartLevel !== null) return chosenStartLevel;
+  try {
+    const n = parseInt(localStorage.getItem(START_LEVEL_KEY), 10);
+    return n >= 1 && n <= 10 ? n : 1;
+  } catch {
+    return 1;
+  }
+}
+
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
@@ -106,7 +123,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
+    level = Math.max(startLevel, Math.floor(lines / 10) + 1); // [pausa] respeta el nivel inicial
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
@@ -230,14 +247,16 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    // [pausa] reanudar sin caída acumulada ni teclas mantenidas
+    dropAccum = 0;
+    ignoreHeldKeys = true;
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
   }
+  // [pausa] muestra u oculta el menú de pausa (pause.js)
+  if (typeof onPauseChange === 'function') onPauseChange(paused);
 }
 
 function loop(ts) {
@@ -256,14 +275,18 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
-function init() {
+function init(lvl) {
+  // [pausa] nivel inicial: argumento numérico o el guardado en localStorage
+  // (el click de #restart-btn pasa un Event, que se ignora)
+  startLevel = Number.isInteger(lvl) && lvl >= 1 && lvl <= 10 ? lvl : readStartLevel();
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  ignoreHeldKeys = false;
+  dropInterval = Math.max(100, 1000 - (startLevel - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -275,8 +298,15 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
+  // [pausa] P o Escape abren/cierran el menú; con él abierto no se mueve nada
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
   if (paused || gameOver) return;
+  // [pausa] tras reanudar se ignoran las teclas mantenidas hasta una pulsación nueva
+  if (e.repeat && ignoreHeldKeys) return;
+  ignoreHeldKeys = false;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
