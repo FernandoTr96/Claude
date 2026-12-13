@@ -41,6 +41,8 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+// Records: combo actual (bloqueos seguidos que limpian líneas) y máximo de la partida
+let combo = 0, maxCombo = 0;
 
 // [pausa] Nivel con el que empieza la partida y bloqueo de teclas mantenidas
 // tras reanudar. El menú de pausa vive en pause.js.
@@ -120,6 +122,9 @@ function clearLines() {
       r++;
     }
   }
+  // Records: el combo sube si este bloqueo limpia líneas y se reinicia si no
+  combo = cleared ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -241,6 +246,7 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  Records.onGameOver(score, lines, maxCombo); // Records: tabla y nombre del jugador
 }
 
 function togglePause() {
@@ -271,6 +277,7 @@ function loop(ts) {
       lockPiece();
     }
   }
+  if (gameOver) return; // Records: no seguir el bucle tras endGame() (evita game over repetidos)
   draw();
   animId = requestAnimationFrame(loop);
 }
@@ -288,6 +295,7 @@ function init(lvl) {
   ignoreHeldKeys = false;
   dropInterval = Math.max(100, 1000 - (startLevel - 1) * 90);
   dropAccum = 0;
+  combo = 0; maxCombo = 0; Records.onNewGame(); // Records
   lastTime = performance.now();
   next = randomPiece();
   spawn();
@@ -331,4 +339,5 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
-init();
+// Records: el juego ya no arranca solo; records.js muestra la pantalla de inicio
+// y su botón "Jugar" llama a init().
