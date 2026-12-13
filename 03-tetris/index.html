@@ -33,6 +33,16 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
+        <div class="panel-section skin-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <select id="skin-select" class="skin-select" aria-label="Tema visual">
+            <option value="retro">Retro</option>
+            <option value="neon">Neon</option>
+            <option value="pastel">Pastel</option>
+            <option value="pixel">Pixel art</option>
+          </select>
+        </div>
+
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
@@ -40,7 +50,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -50,11 +60,68 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+
+        <!-- Records: sección de game over (nombre, tabla y estadísticas) -->
+        <div id="gameover-records" class="records hidden">
+          <p id="go-stats" class="records-stats"></p>
+          <p id="go-newrecord" class="records-new hidden"></p>
+          <form id="name-form" class="name-form hidden" autocomplete="off">
+            <input id="name-input" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Nombre del jugador" />
+            <button id="save-btn" type="submit" class="btn-small">Guardar</button>
+          </form>
+          <table class="records-table" id="go-table"></table>
+          <p id="go-best" class="records-best"></p>
+        </div>
+
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <!-- Menú de pausa (pause.js) -->
+    <div id="pause-menu" class="overlay hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-box">
+        <p id="pause-title">PAUSA</p>
+        <button type="button" id="pause-resume" class="pause-btn">Reanudar</button>
+        <button type="button" id="pause-restart" class="pause-btn">Reiniciar</button>
+        <button type="button" id="pause-controls-btn" class="pause-btn" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+        <ul id="pause-controls" class="pause-controls hidden">
+          <li><span><kbd>←</kbd><kbd>→</kbd></span> mover</li>
+          <li><span><kbd>↑</kbd><kbd>X</kbd></span> rotar</li>
+          <li><span><kbd>↓</kbd></span> bajar</li>
+          <li><span><kbd>Space</kbd></span> caída</li>
+          <li><span><kbd>P</kbd><kbd>Esc</kbd></span> pausa</li>
+        </ul>
+        <label class="pause-level" for="pause-level">
+          Nivel inicial
+          <select id="pause-level"></select>
+        </label>
+        <p class="pause-hint">Se aplica al reiniciar</p>
+      </div>
+    </div>
+
+    <!-- Records: pantalla de inicio -->
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box records">
+        <p class="records-heading">MEJORES PUNTUACIONES</p>
+        <table class="records-table" id="start-table"></table>
+        <p id="start-best" class="records-best"></p>
+        <button id="play-btn" class="btn-main">Jugar</button>
+        <div id="reset-area" class="reset-area">
+          <button id="reset-btn" class="btn-small btn-danger">Borrar records</button>
+          <div id="reset-confirm" class="reset-confirm hidden">
+            <span>¿Borrar todos los records?</span>
+            <button id="reset-yes" class="btn-small btn-danger">Sí, borrar</button>
+            <button id="reset-no" class="btn-small">Cancelar</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- skins.js va antes que game.js: define activeSkin para el primer dibujado -->
+  <script src="skins.js"></script>
   <script src="game.js"></script>
+  <script src="pause.js"></script>
+  <script src="records.js"></script>
 </body>
 </html>

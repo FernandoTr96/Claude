@@ -41,6 +41,25 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+// Records: combo actual (bloqueos seguidos que limpian líneas) y máximo de la partida
+let combo = 0, maxCombo = 0;
+
+// [pausa] Nivel con el que empieza la partida y bloqueo de teclas mantenidas
+// tras reanudar. El menú de pausa vive en pause.js.
+const START_LEVEL_KEY = 'tetris.startLevel';
+let startLevel = 1;
+let ignoreHeldKeys = false;
+let chosenStartLevel = null; // elegido en esta sesión (por si localStorage falla)
+
+function readStartLevel() {
+  if (chosenStartLevel !== null) return chosenStartLevel;
+  try {
+    const n = parseInt(localStorage.getItem(START_LEVEL_KEY), 10);
+    return n >= 1 && n <= 10 ? n : 1;
+  } catch {
+    return 1;
+  }
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -103,10 +122,13 @@ function clearLines() {
       r++;
     }
   }
+  // Records: el combo sube si este bloqueo limpia líneas y se reinicia si no
+  combo = cleared ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
+    level = Math.max(startLevel, Math.floor(lines / 10) + 1); // [pausa] respeta el nivel inicial
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
@@ -158,6 +180,11 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
+  // [skins] delega en la skin activa (skins.js); si no existe, dibujo original
+  if (typeof activeSkin !== 'undefined' && activeSkin) {
+    activeSkin.drawBlock(context, x, y, activeSkin.colors[colorIndex], size, alpha ?? 1);
+    return;
+  }
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
   context.fillStyle = color;
@@ -169,7 +196,8 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  // [skins] color de la rejilla según la skin activa
+  ctx.strokeStyle = (typeof activeSkin !== 'undefined' && activeSkin) ? activeSkin.grid : '#22222e';
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -224,20 +252,23 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  Records.onGameOver(score, lines, maxCombo); // Records: tabla y nombre del jugador
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    // [pausa] reanudar sin caída acumulada ni teclas mantenidas
+    dropAccum = 0;
+    ignoreHeldKeys = true;
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
   }
+  // [pausa] muestra u oculta el menú de pausa (pause.js)
+  if (typeof onPauseChange === 'function') onPauseChange(paused);
 }
 
 function loop(ts) {
@@ -252,19 +283,25 @@ function loop(ts) {
       lockPiece();
     }
   }
+  if (gameOver) return; // Records: no seguir el bucle tras endGame() (evita game over repetidos)
   draw();
   animId = requestAnimationFrame(loop);
 }
 
-function init() {
+function init(lvl) {
+  // [pausa] nivel inicial: argumento numérico o el guardado en localStorage
+  // (el click de #restart-btn pasa un Event, que se ignora)
+  startLevel = Number.isInteger(lvl) && lvl >= 1 && lvl <= 10 ? lvl : readStartLevel();
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  ignoreHeldKeys = false;
+  dropInterval = Math.max(100, 1000 - (startLevel - 1) * 90);
   dropAccum = 0;
+  combo = 0; maxCombo = 0; Records.onNewGame(); // Records
   lastTime = performance.now();
   next = randomPiece();
   spawn();
@@ -275,8 +312,17 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
+  // [skins] no procesar teclas mientras el selector de skin tiene el foco
+  if (e.target && e.target.id === 'skin-select') return;
+  // [pausa] P o Escape abren/cierran el menú; con él abierto no se mueve nada
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
   if (paused || gameOver) return;
+  // [pausa] tras reanudar se ignoran las teclas mantenidas hasta una pulsación nueva
+  if (e.repeat && ignoreHeldKeys) return;
+  ignoreHeldKeys = false;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -301,4 +347,5 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
-init();
+// Records: el juego ya no arranca solo; records.js muestra la pantalla de inicio
+// y su botón "Jugar" llama a init().
