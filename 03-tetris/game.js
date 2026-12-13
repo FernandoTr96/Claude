@@ -180,6 +180,11 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
+  // [skins] delega en la skin activa (skins.js); si no existe, dibujo original
+  if (typeof activeSkin !== 'undefined' && activeSkin) {
+    activeSkin.drawBlock(context, x, y, activeSkin.colors[colorIndex], size, alpha ?? 1);
+    return;
+  }
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
   context.fillStyle = color;
@@ -191,7 +196,8 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  // [skins] color de la rejilla según la skin activa
+  ctx.strokeStyle = (typeof activeSkin !== 'undefined' && activeSkin) ? activeSkin.grid : '#22222e';
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -306,6 +312,8 @@ function init(lvl) {
 }
 
 document.addEventListener('keydown', e => {
+  // [skins] no procesar teclas mientras el selector de skin tiene el foco
+  if (e.target && e.target.id === 'skin-select') return;
   // [pausa] P o Escape abren/cierran el menú; con él abierto no se mueve nada
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (!e.repeat) togglePause();
