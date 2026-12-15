@@ -29,6 +29,11 @@
         </div>
 
         <div class="panel-section">
+          <span class="label">COMBO</span>
+          <span class="value" id="combo">0</span>
+        </div>
+
+        <div class="panel-section">
           <span class="label">NEXT</span>
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
@@ -46,11 +51,37 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay hidden">
+    <div id="overlay" class="overlay">
       <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
+        <p id="overlay-title">NUEVA PARTIDA</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+
+        <form id="record-form" class="record-form hidden">
+          <p id="record-msg" class="record-msg"></p>
+          <div class="record-input">
+            <input id="player-name" type="text" maxlength="12" placeholder="Tu nombre" autocomplete="off" spellcheck="false" />
+            <button type="submit">Guardar</button>
+          </div>
+        </form>
+
+        <section id="records" class="records">
+          <span class="label">MEJORES PUNTUACIONES</span>
+          <table class="records-table">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+          <div class="records-stats">
+            <span id="best-combo-stat">Mejor combo <b id="best-combo">0</b></span>
+            <span id="max-lines-stat">Líneas máx. <b id="max-lines">0</b></span>
+          </div>
+        </section>
+
+        <div class="overlay-buttons">
+          <button id="restart-btn">Jugar</button>
+          <button id="reset-records-btn" class="secondary">Borrar récords</button>
+        </div>
       </div>
     </div>
   </div>
