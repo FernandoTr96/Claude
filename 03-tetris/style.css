@@ -55,7 +55,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   padding-top: 4px;
 }
 
@@ -150,8 +150,22 @@ kbd {
   color: #7aa2f7;
 }
 
-#restart-btn {
+#overlay-title.title-start {
+  color: #7aa2f7;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---- Botones del overlay ---- */
+.overlay-buttons {
+  display: flex;
+  gap: 10px;
   margin-top: 8px;
+}
+
+.overlay-box button {
   background: #7aa2f7;
   color: #0f0f17;
   border: none;
@@ -161,10 +175,10 @@ kbd {
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 1px;
-  transition: background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
-#restart-btn:hover {
+.overlay-box button:hover {
   background: #9bbdff;
 }
 
@@ -285,4 +299,156 @@ kbd {
 .controls-list li span {
   display: flex;
   gap: 4px;
+}
+
+.overlay-box button.secondary {
+  background: transparent;
+  color: #888;
+  border: 1px solid #3a3a5a;
+  padding: 9px 16px;
+  font-size: 12px;
+}
+
+.overlay-box button.secondary:hover {
+  color: #e57373;
+  border-color: #e57373;
+  background: transparent;
+}
+
+/* ---- Nuevo récord ---- */
+.record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.record-msg {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #f1fa8c;
+  text-shadow: 0 0 10px rgba(241, 250, 140, 0.6);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.record-input {
+  display: flex;
+  gap: 6px;
+}
+
+.record-input input {
+  width: 160px;
+  background: #1a1a25;
+  border: 1px solid #3a3a5a;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: #e0e0e0;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  outline: none;
+}
+
+.record-input input:focus {
+  border-color: #f1fa8c;
+}
+
+.record-input button {
+  padding: 8px 14px;
+}
+
+/* ---- Tabla de récords ---- */
+.records {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.records-table {
+  border-collapse: collapse;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  min-width: 340px;
+}
+
+.records-table th {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: #555570;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-bottom: 1px solid #2a2a3a;
+}
+
+.records-table td {
+  padding: 5px 8px;
+  color: #c0c0d0;
+  text-align: right;
+}
+
+.records-table td:nth-child(2) {
+  text-align: left;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.records-table td:first-child {
+  color: #555570;
+}
+
+.records-table tr.empty td {
+  color: #3a3a5a;
+}
+
+.records-table tr.highlight td {
+  color: #0f0f17;
+  background: #f1fa8c;
+  font-weight: 700;
+}
+
+.records-table tr.highlight td:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.records-table tr.highlight td:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.records-table tr.highlight.pending {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.records-stats {
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+  color: #888;
+}
+
+.records-stats b {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  color: #7aa2f7;
+}
+
+.records-stats .new-best b {
+  color: #f1fa8c;
+  text-shadow: 0 0 8px rgba(241, 250, 140, 0.6);
+}
+
+.records-stats .new-best::after {
+  content: ' ¡nuevo!';
+  color: #f1fa8c;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
 }

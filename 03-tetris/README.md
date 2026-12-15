@@ -13,6 +13,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
 - [Tetris](#tetris)
   - [Tabla de contenidos](#tabla-de-contenidos)
   - [Qué hace el proyecto](#qué-hace-el-proyecto)
+    - [Tabla de récords](#tabla-de-récords)
   - [Cómo ejecutar el juego](#cómo-ejecutar-el-juego)
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
@@ -42,7 +43,19 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Menú de pausa** (`P` o `Esc`): reanudar, reiniciar sin recargar, ver controles y elegir el nivel inicial de la próxima partida (1–10, se recuerda entre visitas).
-- **Game Over** con opción de reinicio.
+- **Combo**: cuenta las piezas consecutivas que eliminan al menos una línea.
+- **Pantalla de inicio** y **Game Over** con opción de reinicio.
+- **Tabla de récords local** (ver más abajo).
+
+### Tabla de récords
+
+Las mejores puntuaciones se guardan en `localStorage` (clave `tetris-records`), así que persisten entre partidas en el mismo navegador:
+
+- **Top 5** con nombre del jugador, puntos, líneas y combo máximo de la partida.
+- Se muestra en la **pantalla de inicio** y en el overlay de **Game Over**.
+- Si la puntuación entra en el top, aparece **¡NUEVO RÉCORD!** con el puesto, la fila se resalta y se pide el nombre. Si se reinicia sin guardar, se registra como `Anónimo`.
+- Además se guardan el **mejor combo** y las **líneas máximas** de cualquier partida (entre o no en el top), marcados como _¡nuevo!_ cuando se baten.
+- El botón **Borrar récords** (con confirmación) resetea todo.
 
 ---
 
@@ -100,8 +113,9 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para **GAME OVER** y otro para el **menú de pausa** (vista principal y vista de controles).
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, `COMBO`, vista de la siguiente pieza y la lista de controles.
+- Un overlay para la **pantalla de inicio** y **GAME OVER**, con el formulario de nombre y la tabla de récords.
+- Un overlay para el **menú de pausa** (vista principal y vista de controles).
 
 ### 2. `style.css`
 
@@ -120,11 +134,16 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: la partida empieza en el nivel inicial elegido en el menú de pausa y sube cada 10 líneas (`max(nivelInicial, floor(lines / 10) + 1)`); la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Combo** (`clearLines`): sube en 1 cada vez que una pieza elimina líneas y vuelve a 0 cuando una pieza no elimina ninguna; `maxCombo` guarda el máximo de la partida.
+- **Récords** (`loadRecords`, `rankFor`, `commitPending`, `renderRecords`): `endGame()` actualiza mejor combo y líneas máximas y, si la puntuación entra en el top, crea un récord pendiente que se guarda al enviar el nombre o al empezar otra partida.
 
 ### Flujo del juego
 
 ```
+carga de la página → overlay de inicio con récords → botón "Jugar"
+
 init()
+  ├─ commitPending()                → guarda el récord pendiente, si lo hay
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
   ├─ spawn()                        → mueve next a current y genera nueva next
@@ -140,7 +159,7 @@ init()
            (con el menú abierto → navegación del menú)
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()`, que actualiza los récords y muestra el overlay de **Game Over**.
 
 ---
 
