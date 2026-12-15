@@ -4,17 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -54,6 +43,171 @@ const levelPicker = document.getElementById('level-picker');
 const startLevelEl = document.getElementById('start-level');
 const levelDownBtn = pauseMenu.querySelector('[data-action="level-down"]');
 const levelUpBtn = pauseMenu.querySelector('[data-action="level-up"]');
+const skinSelect = document.getElementById('skin-select');
+const titleLetters = document.querySelectorAll('.title span');
+
+// ---- Skins ----
+// Cada skin define su paleta (índices 1–7 = I, O, T, S, Z, J, L), los colores
+// del tablero, la opacidad de la pieza fantasma, los colores del título y su
+// propia función de dibujo de bloque. drawBlock() delega en skin.drawBlock().
+
+const SKIN_STORAGE_KEY = 'tetris-skin';
+const DEFAULT_SKIN = 'retro';
+
+// Aclara (amt > 0) u oscurece (amt < 0) un color hex '#rrggbb'.
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = v => Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt));
+  return `rgb(${mix(n >> 16)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+}
+
+function withAlpha(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+// Rectángulo con esquinas redondeadas trazado a mano con arcTo.
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+// Textura 10×10 del skin pixel art: L = luz, D = sombra, H = brillo,
+// d = tramado oscuro, B = color base.
+const PIXEL_PATTERN = [
+  'LLLLLLLLLD',
+  'LHHBBBBBBD',
+  'LHBBBBBBBD',
+  'LBBBBBBBBD',
+  'LBBBBBBBdD',
+  'LBBBBBBdBD',
+  'LBBBBBdBdD',
+  'LBBBBdBdBD',
+  'LBBBdBdBdD',
+  'DDDDDDDDDD',
+];
+
+const SKINS = {
+  retro: {
+    name: 'Retro',
+    colors: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#7986cb', '#ffb74d'],
+    board: '#1a1a25',
+    grid: '#22222e',
+    ghostAlpha: 0.2,
+    title: ['#e57373', '#ffb86c', '#f1fa8c', '#50fa7b', '#7aa2f7', '#bd93f9'],
+    drawBlock(c, x, y, s, color) {
+      c.fillStyle = color;
+      c.fillRect(x + 1, y + 1, s - 2, s - 2);
+      c.fillStyle = 'rgba(255,255,255,0.12)';
+      c.fillRect(x + 1, y + 1, s - 2, 4);
+    },
+  },
+
+  neon: {
+    name: 'Neon',
+    colors: [null, '#00f0ff', '#fff200', '#ff2bd6', '#39ff14', '#ff073a', '#4d6dff', '#ff9f00'],
+    board: '#000000',
+    grid: '#0d0d18',
+    ghostAlpha: 0.45,
+    title: ['#ff073a', '#ff9f00', '#fff200', '#39ff14', '#00f0ff', '#ff2bd6'],
+    drawBlock(c, x, y, s, color, ghost) {
+      const p = 3;
+      c.lineWidth = 2;
+      c.strokeStyle = color;
+      if (ghost) {
+        c.strokeRect(x + p, y + p, s - p * 2, s - p * 2);
+        return;
+      }
+      c.shadowColor = color;
+      c.shadowBlur = 14;
+      c.fillStyle = withAlpha(color, 0.28);
+      c.fillRect(x + p, y + p, s - p * 2, s - p * 2);
+      c.strokeRect(x + p, y + p, s - p * 2, s - p * 2);
+      c.shadowBlur = 6;
+      c.fillStyle = withAlpha(color, 0.9);
+      c.fillRect(x + s / 2 - 3, y + s / 2 - 3, 6, 6);
+    },
+  },
+
+  pastel: {
+    name: 'Pastel',
+    colors: [null, '#a8e6ef', '#fff1a8', '#d7b8f3', '#b8e6c1', '#f7b2bd', '#b5c7f2', '#ffd1a8'],
+    board: '#fffaf5',
+    grid: '#f3e9e1',
+    ghostAlpha: 0.4,
+    title: ['#f4a3b0', '#ffc999', '#f5df7a', '#9fd9ab', '#9fb6ef', '#c9a4ee'],
+    drawBlock(c, x, y, s, color) {
+      const r = s * 0.28;
+      roundRectPath(c, x + 2, y + 2, s - 4, s - 4, r);
+      c.fillStyle = color;
+      c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = shade(color, -0.18);
+      c.stroke();
+      // brillo suave en la parte superior
+      roundRectPath(c, x + 6, y + 5, s - 12, s * 0.22, s * 0.11);
+      c.fillStyle = 'rgba(255,255,255,0.55)';
+      c.fill();
+    },
+  },
+
+  pixel: {
+    name: 'Pixel art',
+    colors: [null, '#3cbcfc', '#f8d838', '#b846e8', '#58d854', '#f83800', '#3860f8', '#fc8c3c'],
+    board: '#10141c',
+    grid: '#1a2130',
+    ghostAlpha: 0.3,
+    title: ['#f83800', '#fc8c3c', '#f8d838', '#58d854', '#3cbcfc', '#b846e8'],
+    drawBlock(c, x, y, s, color) {
+      const u = s / PIXEL_PATTERN.length;
+      const tones = {
+        L: shade(color, 0.45),
+        D: shade(color, -0.45),
+        H: '#ffffff',
+        d: shade(color, -0.22),
+      };
+      c.fillStyle = color;
+      c.fillRect(x, y, s, s);
+      for (let r = 0; r < PIXEL_PATTERN.length; r++) {
+        const row = PIXEL_PATTERN[r];
+        for (let col = 0; col < row.length; col++) {
+          const t = tones[row[col]];
+          if (!t) continue;
+          c.fillStyle = t;
+          c.fillRect(x + col * u, y + r * u, u, u);
+        }
+      }
+    },
+  },
+};
+
+let skin = SKINS[DEFAULT_SKIN];
+
+function loadSkinId() {
+  try {
+    const id = localStorage.getItem(SKIN_STORAGE_KEY);
+    return id in SKINS ? id : DEFAULT_SKIN;
+  } catch {
+    return DEFAULT_SKIN; // localStorage puede no estar disponible (p. ej. file:// en algunos navegadores)
+  }
+}
+
+function applySkin(id) {
+  if (!(id in SKINS)) id = DEFAULT_SKIN;
+  skin = SKINS[id];
+  document.documentElement.dataset.skin = id;
+  titleLetters.forEach((el, i) => el.style.setProperty('--c', skin.title[i % skin.title.length]));
+  skinSelect.value = id;
+  try { localStorage.setItem(SKIN_STORAGE_KEY, id); } catch { /* sin persistencia */ }
+  // Redibuja al instante, también si el juego está en pausa o terminado.
+  if (board) draw();
+  if (next) drawNext();
+}
 
 let gameStartLevel;              // nivel con el que empezó la partida en curso
 let startLevel = loadStartLevel(); // nivel elegido en el menú para la próxima partida
@@ -338,20 +492,16 @@ function updateHUD() {
   comboEl.textContent = combo;
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha) {
+function drawBlock(context, x, y, colorIndex, size, ghost = false) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  context.save();
+  context.globalAlpha = ghost ? skin.ghostAlpha : 1;
+  skin.drawBlock(context, x * size, y * size, size, skin.colors[colorIndex], ghost);
+  context.restore();
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = skin.grid;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -368,7 +518,8 @@ function drawGrid() {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = skin.board;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
   // board
@@ -383,7 +534,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, true);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -393,7 +544,8 @@ function draw() {
 
 function drawNext() {
   const NB = 30;
-  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  nextCtx.fillStyle = skin.board;
+  nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -589,6 +741,7 @@ function init() {
 document.addEventListener('keydown', e => {
   heldKeys.add(e.code);
   if (e.target instanceof HTMLInputElement) return; // escribiendo el nombre
+  if (e.target === skinSelect) return; // las flechas cambian la opción del selector, no la pieza
 
   if (paused) { handleMenuKey(e); return; }
 
@@ -646,6 +799,15 @@ recordForm.addEventListener('submit', e => {
   renderRecords();
   restartBtn.focus();
 });
+
+for (const [id, s] of Object.entries(SKINS)) skinSelect.add(new Option(s.name, id));
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  skinSelect.blur(); // devuelve el teclado al juego
+});
+
+applySkin(loadSkinId());
 
 // Pantalla de inicio: tablero vacío y overlay con los récords
 board = createBoard();
