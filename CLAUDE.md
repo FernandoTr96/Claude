@@ -9,6 +9,7 @@ A course workspace: each numbered top-level folder is a separate, self-contained
 - `01-First-Code/`: a single-file counter page (`index.html`, inline CSS and JS).
 - `02-asteroids/`: Asteroids-style game on HTML5 Canvas. See `02-asteroids/CLAUDE.md`.
 - `03-tetris/`: Tetris-style game on HTML5 Canvas. See `03-tetris/CLAUDE.md`.
+- `04-arkanoid/`: Arkanoid-style game (initial setup only so far; see `04-arkanoid/README.md`). Its `/spec` and `/spec-impl` skills live in the repo root `.claude/skills/` and write specs to the root `specs/`, so they apply to the whole workspace.
 
 Read the project's own `CLAUDE.md` before working inside it; it holds that project's architecture and coupled values.
 
