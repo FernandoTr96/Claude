@@ -5,7 +5,7 @@ Configuración inicial del proyecto Arkanoid (estilo Breakout). El juego aún no
 ## Estructura
 
 - `assets/`: sprites del juego (pendiente de subir, ver abajo).
-- `../specs/`: especificaciones del juego, creadas con la skill `/spec` e implementadas con `/spec-impl`.
+- `../specs/`: se crea sola al ejecutar `/spec` (no existe hasta entonces); contendrá las especificaciones, creadas con la skill `/spec` e implementadas con `/spec-impl`.
 - `../.claude/skills/`: skills `spec` y `spec-impl`, en la raíz del repositorio.
 
 ## Assets
